@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>One Touch Challenge - เกมแตะปุ่มพันธะเคมี</title>
+<style>
+  :root{
+    --lav:#e7d9ff; --mint:#c9f7e3; --sky:#cdeeff; --pink:#ffd6ea;
+    --ink:#3a2a5a; --purple:#8b3fae;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+    font-family:'Segoe UI','Kanit','Sarabun',sans-serif; background:#12002b;}
+  #app{position:relative;width:100vw;height:100vh;overflow:hidden;
+    background:linear-gradient(160deg,var(--sky),var(--lav) 55%,var(--pink));
+    border:12px solid; border-image:linear-gradient(90deg,#ff9ecb,#ffe17a,#9ee6a0,#9ecbff,#b968ff) 1;
+    box-sizing:border-box;}
+
+  #creditBar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);
+    background:rgba(255,255,255,.9);padding:5px 20px;border-radius:20px;font-weight:900;
+    color:var(--purple);font-size:clamp(11px,1.6vw,14px);z-index:70;
+    box-shadow:0 3px 0 rgba(0,0,0,.1);letter-spacing:.5px;}
+
+  video{display:none;}
+  #canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;}
+
+  .lab-deco{position:absolute;font-size:32px;opacity:.35;animation:drift 9s ease-in-out infinite;pointer-events:none;z-index:1;}
+  @keyframes drift{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-16px) rotate(8deg);}}
+
+  .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:80;padding:16px;}
+  .panel{background:rgba(255,255,255,.95);border-radius:28px;border:6px solid #fff;
+    box-shadow:0 14px 0 rgba(0,0,0,.08), 0 24px 44px rgba(80,40,90,.28);
+    padding:clamp(18px,3vw,40px) clamp(18px,4vw,52px); max-width:600px; width:100%;
+    max-height:92vh; overflow-y:auto; text-align:center;}
+  h1.app-title{font-size:clamp(22px,4.4vw,40px);color:var(--purple);margin:0 0 4px;text-shadow:2px 2px 0 #fff;}
+  .app-sub{color:#6b4a8a;font-weight:700;font-size:clamp(13px,2vw,17px);margin-bottom:14px;}
+
+  fieldset{border:2px solid #e2c9ff;border-radius:16px;margin:12px 0;padding:10px 14px;text-align:left;}
+  legend{font-weight:800;color:var(--purple);padding:0 8px;font-size:clamp(14px,2vw,17px);}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;flex-wrap:wrap;}
+  .row label{font-weight:700;color:var(--ink);font-size:clamp(13px,1.8vw,16px);}
+  select,input[type="text"]{font-size:clamp(14px,1.8vw,17px);padding:8px 12px;border-radius:12px;
+    border:2px solid #d9c4ff;background:#faf6ff;font-weight:700;color:var(--ink);}
+  .radio-group{display:flex;gap:14px;flex-wrap:wrap;}
+  .radio-group label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);}
+
+  .btn{border:none;cursor:pointer;font-weight:900;color:#fff;border-radius:60px;
+    padding:14px 38px;font-size:clamp(16px,2.4vw,22px);
+    background:linear-gradient(180deg,#ff9ecb,#ff6fa8);
+    box-shadow:0 7px 0 #d94f85,0 12px 20px rgba(217,79,133,.35);margin:6px;transition:transform .08s;}
+  .btn:active{transform:translateY(5px);box-shadow:0 2px 0 #d94f85;}
+  .btn.green{background:linear-gradient(180deg,#9ee6a0,#5fc76a);box-shadow:0 7px 0 #3f9a49,0 12px 20px rgba(63,154,73,.35);}
+  .btn.green:active{box-shadow:0 2px 0 #3f9a49;}
+  .btn.blue{background:linear-gradient(180deg,#9ecbff,#5f9fe6);box-shadow:0 7px 0 #3f6ea0,0 12px 20px rgba(63,110,160,.35);}
+  .btn.blue:active{box-shadow:0 2px 0 #3f6ea0;}
+  .btn.small{padding:9px 22px;font-size:clamp(13px,1.6vw,15px);}
+  .hidden{display:none !important;}
+
+  #hud{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:flex-start;padding:0 16px;z-index:40;pointer-events:none;}
+  .hud-pill{background:rgba(255,255,255,.94);border-radius:20px;padding:8px 18px;font-weight:900;
+    color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.08);font-size:clamp(15px,2.2vw,24px);
+    display:flex;flex-direction:column;align-items:center;min-width:74px;}
+  .hud-pill span.lbl{font-size:.55em;color:#8a6bb0;font-weight:800;}
+  #timeVal.warn{color:#ff3b4e;}
+
+  #formulaBanner{position:absolute;top:80px;left:50%;transform:translateX(-50%);
+    background:rgba(255,255,255,.96);border-radius:24px;padding:16px 34px;text-align:center;
+    box-shadow:0 6px 0 rgba(0,0,0,.1); z-index:41;}
+  #formulaBanner .qtext{font-weight:700;color:#6b4a8a;font-size:clamp(13px,2vw,16px);margin-bottom:2px;}
+  #formulaBanner .formula{font-weight:900;color:var(--purple);font-size:clamp(30px,6vw,58px);line-height:1;}
+
+  /* bond buttons - move around freely, small and spaced apart */
+  #bondButtons{position:absolute;inset:0;z-index:20;pointer-events:none;}
+  .bond-btn{position:absolute;width:100px;height:100px;border-radius:50%;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;color:#fff;font-weight:900;text-align:center;
+    box-shadow:0 0 0 5px rgba(255,255,255,.5), 0 10px 20px rgba(0,0,0,.3);
+    text-shadow:1px 1px 3px rgba(0,0,0,.35); transition:box-shadow .1s; pointer-events:auto;
+    will-change:transform; left:0; top:0;}
+  .bond-btn .icon{font-size:clamp(20px,3vw,30px);}
+  .bond-btn .lbl{font-size:clamp(10px,1.5vw,13px);margin-top:2px;line-height:1.15;}
+  .bond-btn.ionic{background:linear-gradient(160deg,#ff8fa8,#e6486f);}
+  .bond-btn.covalent{background:linear-gradient(160deg,#7dd3ff,#3d8fe6);}
+  .bond-btn.metallic{background:linear-gradient(160deg,#ffd76a,#e6a422);}
+  .bond-btn.pulse{animation:pulseBtn .6s infinite;}
+  @keyframes pulseBtn{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+
+  .marker{position:absolute;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.85);
+    border:3px solid var(--purple);transform:translate(-50%,-50%);z-index:25;pointer-events:none;}
+
+  .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:60;overflow:hidden;}
+  .float-text{position:absolute;font-weight:900;font-size:clamp(20px,3vw,32px);
+    animation:floatUp .8s ease-out forwards;text-shadow:2px 2px 0 #fff;}
+  .float-text.good{color:#2f9e4f;} .float-text.bad{color:#ff3b4e;}
+  @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0;}
+    15%{transform:translateY(-6px) scale(1.15);opacity:1;}100%{transform:translateY(-70px) scale(1);opacity:0;}}
+  .spark{position:absolute;font-size:22px;animation:sparkPop .7s ease-out forwards;}
+  @keyframes sparkPop{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1;}
+    100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(180deg);opacity:0;}}
+  .red-flash{position:absolute;inset:0;background:rgba(255,60,70,.32);pointer-events:none;z-index:55;opacity:0;}
+  .red-flash.show{animation:flashAnim .35s ease-out;}
+  @keyframes flashAnim{0%{opacity:.55;}100%{opacity:0;}}
+  #app.shake{animation:shakeAnim .3s;}
+  @keyframes shakeAnim{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}
+    40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+
+  #countdownOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    z-index:90;background:rgba(0,0,0,.35);}
+  #countdownNum{font-size:clamp(80px,18vw,160px);font-weight:900;color:#fff;text-shadow:0 0 30px rgba(255,255,255,.6);}
+
+  table.leaderboard{width:100%;border-collapse:collapse;margin-top:10px;font-size:clamp(12px,1.6vw,15px);}
+  table.leaderboard th,table.leaderboard td{padding:6px 8px;border-bottom:2px solid #f0e4ff;text-align:left;color:var(--ink);}
+  table.leaderboard th{color:var(--purple);}
+
+  #camError{position:absolute;inset:0;z-index:95;display:none;align-items:center;justify-content:center;
+    background:rgba(20,0,40,.85);color:#fff;text-align:center;padding:20px;font-weight:700;font-size:clamp(14px,2vw,18px);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="creditBar">✨ Innovation Kids Club ✨</div>
+  <div class="lab-deco" style="top:6%;left:5%;">🧪</div>
+  <div class="lab-deco" style="top:10%;left:88%;animation-delay:2s;">⚗️</div>
+  <div class="lab-deco" style="top:80%;left:8%;animation-delay:3s;">🔬</div>
+
+  <video id="video" playsinline></video>
+  <canvas id="canvas"></canvas>
+  <div class="fx-layer" id="fxLayer"></div>
+  <div class="red-flash" id="redFlash"></div>
+
+  <div id="camError">📷 ไม่สามารถเข้าถึงกล้องได้<br>กรุณาอนุญาตการใช้กล้อง แล้วโหลดหน้านี้ใหม่</div>
+
+  <!-- ===== START / TEACHER SETTINGS ===== -->
+  <div class="screen" id="startScreen">
+    <div class="panel">
+      <h1 class="app-title">🎯 One Touch Challenge</h1>
+      <div class="app-sub">เกมแตะปุ่มพันธะเคมี · AI ตรวจจับมือแบบ Real-Time</div>
+
+      <fieldset>
+        <legend>⚙️ โหมดครู - ตั้งค่าเกม</legend>
+        <div class="row"><label>เวลาแข่งขัน (วินาที)</label>
+          <select id="cfgTime"><option value="30">30</option><option value="60" selected>60</option>
+            <option value="90">90</option><option value="120">120</option></select></div>
+        <div class="row"><label>รูปแบบผู้เล่น</label>
+          <div class="radio-group">
+            <label><input type="radio" name="players" value="single" checked> เล่นเดี่ยว</label>
+            <label><input type="radio" name="players" value="team"> แข่งเป็นทีม</label>
+          </div>
+        </div>
+        <div id="singleNameRow" class="row"><label>ชื่อผู้เล่น</label>
+          <input type="text" id="playerName" placeholder="ผู้เล่น 1" maxlength="16"></div>
+        <div id="teamNameRow" class="row hidden" style="flex-direction:column;align-items:stretch;">
+          <div class="row"><label>ชื่อทีม A</label><input type="text" id="teamAName" placeholder="ทีม A" maxlength="16"></div>
+          <div class="row"><label>ชื่อทีม B</label><input type="text" id="teamBName" placeholder="ทีม B" maxlength="16"></div>
+        </div>
+      </fieldset>
+
+      <div class="placement-hint" style="font-size:clamp(11px,1.5vw,13px);color:#8a6bb0;background:#f8f2ff;
+        border-radius:10px;padding:8px 12px;text-align:left;">
+        💡 วางกรวย/ป้าย 3 จุดจริงในสนามให้ตรงกับปุ่ม "ไอออนิก (ซ้าย) · โควาเลนต์ (กลาง) · โลหะ (ขวา)" ที่จะแสดงด้านล่างจอ
+        แล้วให้นักเรียนวิ่งไปยกมือแตะตำแหน่งนั้นตรงหน้ากล้อง
+      </div>
+
+      <button class="btn green" id="startBtn">▶️ เริ่มเกม</button>
+      <button class="btn blue small" id="showBoardBtn">🏆 ตารางคะแนน Top 10</button>
+    </div>
+  </div>
+
+  <!-- ===== LEADERBOARD ===== -->
+  <div class="screen hidden" id="boardScreen">
+    <div class="panel">
+      <h1 class="app-title">🏆 ตารางคะแนน Top 10</h1>
+      <table class="leaderboard">
+        <thead><tr><th>#</th><th>ชื่อ</th><th>คะแนน</th><th>วันที่</th></tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+      <button class="btn" id="closeBoardBtn">ปิด</button>
+    </div>
+  </div>
+
+  <!-- ===== COUNTDOWN ===== -->
+  <div id="countdownOverlay" class="hidden"><div id="countdownNum">3</div></div>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div class="hud-pill"><span class="lbl">คะแนน</span><span id="scoreVal">0</span></div>
+    <div class="hud-pill"><span class="lbl">ผู้เล่น</span><span id="turnLabel">-</span></div>
+    <div class="hud-pill"><span class="lbl">เวลา</span><span id="timeVal">60</span></div>
+  </div>
+  <div id="formulaBanner" class="hidden">
+    <div class="qtext">สารนี้มีพันธะแบบใด?</div>
+    <div class="formula" id="formulaText">NaCl</div>
+  </div>
+  <div id="bondButtons" class="hidden">
+    <div class="bond-btn ionic" data-bond="ไอออนิก"><div class="icon">🧂</div><div class="lbl">พันธะไอออนิก</div></div>
+    <div class="bond-btn covalent" data-bond="โควาเลนต์"><div class="icon">💧</div><div class="lbl">พันธะโควาเลนต์</div></div>
+    <div class="bond-btn metallic" data-bond="โลหะ"><div class="icon">🔩</div><div class="lbl">พันธะโลหะ</div></div>
+  </div>
+
+  <!-- ===== TURN TRANSITION (team) ===== -->
+  <div class="screen hidden" id="turnScreen">
+    <div class="panel">
+      <h1 class="app-title" id="turnResultTitle">หมดเวลา!</h1>
+      <div id="turnResultBody"></div>
+      <button class="btn green" id="nextTurnBtn">▶️ ต่อไป</button>
+    </div>
+  </div>
+
+  <!-- ===== GAME OVER ===== -->
+  <div class="screen hidden" id="gameOverScreen">
+    <div class="panel">
+      <h1 class="app-title">⏰ จบเกม!</h1>
+      <div id="finalStatsBody" style="font-size:clamp(15px,2.2vw,19px);color:var(--ink);font-weight:700;line-height:1.9;"></div>
+      <button class="btn" id="saveScoreBtn">💾 บันทึกคะแนน</button>
+      <button class="btn green" id="playAgainBtn">🔁 เล่นใหม่</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ================= CHEMICAL DATA ================= */
+  const IONIC = ['NaCl','KBr','MgO','CaCl₂','KI','Na₂O','CaF₂','Li₂O','BaCl₂','K₂O','MgCl₂','NaF'];
+  const COVALENT = ['H₂O','CO₂','NH₃','CH₄','O₂','N₂','HCl','SO₂','C₆H₆','C₂H₆','SiO₂','PCl₃'];
+  const METALLIC = ['Fe','Cu','Al','Na','Au','Ag','Zn','Mg','K','Ni','Sn','Pb'];
+  const BANK = [
+    ...IONIC.map(f=>({f,bond:'ไอออนิก'})),
+    ...COVALENT.map(f=>({f,bond:'โควาเลนต์'})),
+    ...METALLIC.map(f=>({f,bond:'โลหะ'}))
+  ];
+
+  /* ================= DOM ================= */
+  const $ = id => document.getElementById(id);
+  const videoEl=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d');
+  const fxLayer=$('fxLayer'), redFlash=$('redFlash'), appEl=$('app');
+  const startScreen=$('startScreen'), boardScreen=$('boardScreen'), turnScreen=$('turnScreen'),
+        gameOverScreen=$('gameOverScreen'), hud=$('hud'), formulaBanner=$('formulaBanner'),
+        bondButtons=$('bondButtons'), countdownOverlay=$('countdownOverlay'), countdownNum=$('countdownNum'),
+        camError=$('camError');
+  const scoreVal=$('scoreVal'), timeVal=$('timeVal'), turnLabel=$('turnLabel'), formulaText=$('formulaText');
+
+  function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+  /* ================= AUDIO ================= */
+  let actx=null;
+  function ac(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+  function tone(freq,start,dur,type,vol){
+    const c=ac(); const o=c.createOscillator(); const g=c.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol, c.currentTime+start);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime+start+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(c.currentTime+start); o.stop(c.currentTime+start+dur);
+  }
+  function playGood(){ tone(523,0,.1,'triangle',.25); tone(659,.08,.1,'triangle',.25); tone(880,.16,.16,'triangle',.28); }
+  function playBad(){ tone(180,0,.16,'sawtooth',.2); tone(110,.09,.2,'sawtooth',.2); }
+
+  /* ================= GAME STATE ================= */
+  let cfg = {time:60, players:'single', playerName:'ผู้เล่น 1', teamA:'ทีม A', teamB:'ทีม B'};
+  let state='menu';
+  let currentTurn='single';
+  let resultsA=null, resultsB=null;
+  let score=0, hits=0, misses=0, timeLeft=60, hitTimes=[], lastCommandTime=0;
+  let currentAnswer=null;
+  let touchCooldown={};
+  let mainTimerHandle=null;
+  let moveAnimHandle=null;
+  let btnState=[]; // {el, x, y, vx, vy, size}
+
+  document.querySelectorAll('input[name="players"]').forEach(r=>{
+    r.addEventListener('change', e=>{
+      const team = e.target.value==='team';
+      $('singleNameRow').classList.toggle('hidden', team);
+      $('teamNameRow').classList.toggle('hidden', !team);
+    });
+  });
+
+  /* ================= LEADERBOARD ================= */
+  function loadBoard(){ try{ return JSON.parse(localStorage.getItem('oneTouchBondLeaderboard')||'[]'); }catch(e){ return []; } }
+  function saveBoardEntry(name, sc){
+    const board=loadBoard();
+    board.push({name, score:sc, date:new Date().toLocaleDateString('th-TH')});
+    board.sort((a,b)=>b.score-a.score);
+    localStorage.setItem('oneTouchBondLeaderboard', JSON.stringify(board.slice(0,10)));
+  }
+  function renderBoard(){
+    const board=loadBoard(); const body=$('boardBody');
+    body.innerHTML = board.length ? board.map((r,i)=>
+      `<tr><td>${i+1}</td><td>${r.name}</td><td>${r.score}</td><td>${r.date}</td></tr>`).join('')
+      : '<tr><td colspan="4">ยังไม่มีคะแนนบันทึกไว้</td></tr>';
+  }
+  $('showBoardBtn').addEventListener('click', ()=>{ renderBoard(); startScreen.classList.add('hidden'); boardScreen.classList.remove('hidden'); });
+  $('closeBoardBtn').addEventListener('click', ()=>{ boardScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); });
+
+  /* ================= POSE SETUP ================= */
+  let pose, camera;
+  function setupPose(){
+    pose = new Pose({locateFile:(f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}`});
+    pose.setOptions({modelComplexity:0, smoothLandmarks:true, enableSegmentation:false,
+      minDetectionConfidence:0.5, minTrackingConfidence:0.5});
+    pose.onResults(onResults);
+    camera = new Camera(videoEl, {
+      onFrame: async ()=>{ await pose.send({image:videoEl}); },
+      width:640, height:480
+    });
+    return camera.start();
+  }
+
+  function onResults(results){
+    drawFrame(results);
+    if(state==='playing') gameLogicTick(results);
+  }
+
+  function drawFrame(results){
+    ctx.save();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.translate(canvas.width,0); ctx.scale(-1,1);
+    if(results.image){
+      const iw=results.image.width, ih=results.image.height, cw=canvas.width, ch=canvas.height;
+      const scale=Math.max(cw/iw, ch/ih), dw=iw*scale, dh=ih*scale;
+      ctx.drawImage(results.image, (cw-dw)/2, (ch-dh)/2, dw, dh);
+    }
+    ctx.restore();
+
+    document.querySelectorAll('.marker').forEach(e=>e.remove());
+    if(results.poseLandmarks && state==='playing'){
+      [15,16].forEach(idx=>{
+        const lm = results.poseLandmarks[idx]; if(!lm) return;
+        const mx=(1-lm.x)*canvas.width, my=lm.y*canvas.height;
+        const el=document.createElement('div'); el.className='marker';
+        el.style.left=mx+'px'; el.style.top=my+'px';
+        canvas.parentElement.appendChild(el);
+      });
+    }
+  }
+
+  /* ================= GAME FLOW ================= */
+  function goStartScreen(){ state='menu'; startScreen.classList.remove('hidden'); hud.classList.add('hidden');
+    formulaBanner.classList.add('hidden'); bondButtons.classList.add('hidden'); }
+
+  $('startBtn').addEventListener('click', async ()=>{
+    cfg.time = parseInt($('cfgTime').value);
+    cfg.players = document.querySelector('input[name="players"]:checked').value;
+    cfg.playerName = $('playerName').value.trim() || 'ผู้เล่น 1';
+    cfg.teamA = $('teamAName').value.trim() || 'ทีม A';
+    cfg.teamB = $('teamBName').value.trim() || 'ทีม B';
+
+    startScreen.classList.add('hidden');
+    camError.style.display='none';
+    try{ if(!pose) await setupPose(); }
+    catch(err){ camError.style.display='flex'; return; }
+
+    currentTurn = cfg.players==='team' ? 'A' : 'single';
+    beginCountdown();
+  });
+
+  function beginCountdown(){
+    let n=3;
+    countdownOverlay.classList.remove('hidden');
+    countdownNum.textContent=n;
+    const iv=setInterval(()=>{
+      n--;
+      if(n<=0){ clearInterval(iv); countdownOverlay.classList.add('hidden'); startRound(); }
+      else countdownNum.textContent=n;
+    },800);
+  }
+
+  function startRound(){
+    score=0; hits=0; misses=0; timeLeft=cfg.time; hitTimes=[]; touchCooldown={};
+    scoreVal.textContent=0; timeVal.textContent=timeLeft; timeVal.classList.remove('warn');
+    turnLabel.textContent = currentTurn==='single'?cfg.playerName:(currentTurn==='A'?cfg.teamA:cfg.teamB);
+    hud.classList.remove('hidden'); formulaBanner.classList.remove('hidden'); bondButtons.classList.remove('hidden');
+    state='playing';
+    nextQuestion();
+    startButtonMovement();
+
+    mainTimerHandle = setInterval(()=>{
+      timeLeft--; timeVal.textContent=timeLeft;
+      if(timeLeft<=10) timeVal.classList.add('warn');
+      if(timeLeft<=0){ clearInterval(mainTimerHandle); endRound(); }
+    },1000);
+  }
+
+  function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function nextQuestion(){
+    currentAnswer = pickRandom(BANK);
+    lastCommandTime = performance.now();
+    formulaText.textContent = currentAnswer.f;
+    document.querySelectorAll('.bond-btn').forEach(b=>b.classList.remove('pulse'));
+  }
+
+  /* ================= COLLISION / SCORING ================= */
+  function getButtonRects(){
+    return Array.from(document.querySelectorAll('.bond-btn')).map(el=>{
+      const r = el.getBoundingClientRect();
+      return {el, bond:el.dataset.bond, left:r.left, right:r.right, top:r.top, bottom:r.bottom,
+        cx:r.left+r.width/2, cy:r.top+r.height/2, radius:Math.max(r.width,r.height)/2};
+    });
+  }
+
+  function gameLogicTick(results){
+    if(!results.poseLandmarks) return;
+    const now = performance.now();
+    const pts=[];
+    [15,16].forEach(idx=>{
+      const lm = results.poseLandmarks[idx];
+      if(lm) pts.push({x:(1-lm.x)*canvas.width, y:lm.y*canvas.height});
+    });
+    if(!pts.length) return;
+
+    const buttons = getButtonRects();
+    for(const b of buttons){
+      const hitPt = pts.find(p => p.x>b.left-10 && p.x<b.right+10 && p.y>b.top-10 && p.y<b.bottom+10);
+      if(!hitPt) continue;
+      const cd = touchCooldown[b.bond]||0;
+      if(now-cd < 700) continue;
+      touchCooldown[b.bond]=now;
+      handleButtonTouch(b);
+      break;
+    }
+  }
+
+  function handleButtonTouch(b){
+    const rect = b.el.getBoundingClientRect();
+    const px = rect.left+rect.width/2, py = rect.top;
+    if(b.bond === currentAnswer.bond){
+      score+=10; hits++; scoreVal.textContent=score;
+      hitTimes.push((performance.now()-lastCommandTime)/1000);
+      showFloat('+10', px, py, true); burstSparks(px,py); playGood();
+      b.el.classList.add('pulse');
+      setTimeout(()=>{ if(state==='playing') nextQuestion(); }, 320);
+    } else {
+      score-=5; misses++; scoreVal.textContent=score;
+      showFloat('−5', px, py, false); shakeScreen(); playBad();
+    }
+  }
+
+  /* ================= BUTTON MOVEMENT (harder gameplay) ================= */
+  function getColumnBounds(size){
+    const w = window.innerWidth, h = window.innerHeight;
+    const topBound = 190;                    // stay below the formula banner
+    const bottomBound = h - size - 60;       // leave room for the credit bar
+    const colWidth = w/3;
+    const inset = colWidth*0.20;             // creates a real gap between columns
+    const cols = [0,1,2].map(i=>({
+      left: i*colWidth + inset,
+      right: (i+1)*colWidth - inset - size
+    }));
+    return {topBound, bottomBound, cols};
+  }
+
+  function startButtonMovement(){
+    const els = Array.from(document.querySelectorAll('.bond-btn'));
+    const size = 100;
+    const {topBound, bottomBound, cols} = getColumnBounds(size);
+
+    btnState = els.map((el,i)=>{
+      const col = cols[i % cols.length];
+      const speed = 55 + Math.random()*35; // px per second
+      const angle = Math.random()*Math.PI*2;
+      return {
+        el, size, col,
+        x: col.left + Math.random()*Math.max(1,(col.right-col.left)),
+        y: topBound + Math.random()*(bottomBound-topBound),
+        vx: Math.cos(angle)*speed,
+        vy: Math.sin(angle)*speed
+      };
+    });
+    applyPositions();
+
+    let lastT = performance.now();
+    function step(t){
+      if(state!=='playing'){ return; }
+      const dt = Math.min((t-lastT)/1000, 0.05);
+      lastT = t;
+      const {topBound:tb, bottomBound:bb} = getColumnBounds(size);
+      btnState.forEach(b=>{
+        b.x += b.vx*dt; b.y += b.vy*dt;
+        // each button stays confined inside its own column -> guarantees spacing
+        if(b.x<b.col.left){ b.x=b.col.left; b.vx=Math.abs(b.vx); }
+        if(b.x>b.col.right){ b.x=b.col.right; b.vx=-Math.abs(b.vx); }
+        if(b.y<tb){ b.y=tb; b.vy=Math.abs(b.vy); }
+        if(b.y>bb){ b.y=bb; b.vy=-Math.abs(b.vy); }
+      });
+      applyPositions();
+      moveAnimHandle = requestAnimationFrame(step);
+    }
+    moveAnimHandle = requestAnimationFrame(step);
+  }
+
+  function applyPositions(){
+    btnState.forEach(b=>{
+      b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+    });
+  }
+
+  function stopButtonMovement(){
+    if(moveAnimHandle) cancelAnimationFrame(moveAnimHandle);
+    moveAnimHandle=null;
+  }
+
+  /* click/tap support for mouse or touchscreen (in addition to camera hand detection) */
+  document.querySelectorAll('.bond-btn').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      if(state!=='playing') return;
+      const r = el.getBoundingClientRect();
+      handleButtonTouch({el, bond:el.dataset.bond, left:r.left, top:r.top});
+    });
+  });
+
+  /* ================= EFFECTS ================= */
+  function showFloat(text,x,y,good){
+    const el=document.createElement('div');
+    el.className='float-text '+(good?'good':'bad');
+    el.textContent=text; el.style.left=(x-20)+'px'; el.style.top=(y-10)+'px';
+    fxLayer.appendChild(el); setTimeout(()=>el.remove(),850);
+  }
+  function burstSparks(x,y){
+    const chars=['⭐','✨','🌟'];
+    for(let i=0;i<6;i++){
+      const el=document.createElement('div'); el.className='spark';
+      el.textContent=chars[Math.floor(Math.random()*chars.length)];
+      const ang=Math.random()*Math.PI*2, dist=40+Math.random()*50;
+      el.style.setProperty('--dx',(Math.cos(ang)*dist)+'px');
+      el.style.setProperty('--dy',(Math.sin(ang)*dist-20)+'px');
+      el.style.left=x+'px'; el.style.top=y+'px';
+      fxLayer.appendChild(el); setTimeout(()=>el.remove(),750);
+    }
+  }
+  function shakeScreen(){
+    appEl.classList.remove('shake'); void appEl.offsetWidth; appEl.classList.add('shake');
+    redFlash.classList.remove('show'); void redFlash.offsetWidth; redFlash.classList.add('show');
+    setTimeout(()=>{ appEl.classList.remove('shake'); },320);
+  }
+
+  /* ================= END OF ROUND / GAME ================= */
+  function endRound(){
+    state='ended';
+    hud.classList.add('hidden'); formulaBanner.classList.add('hidden'); bondButtons.classList.add('hidden');
+    document.querySelectorAll('.marker').forEach(e=>e.remove());
+    stopButtonMovement();
+
+    const avg = hitTimes.length ? (hitTimes.reduce((a,b)=>a+b,0)/hitTimes.length).toFixed(2) : '-';
+    const summary = {score, hits, misses, avg, name: currentTurn==='single'?cfg.playerName:(currentTurn==='A'?cfg.teamA:cfg.teamB)};
+
+    if(cfg.players==='team' && currentTurn==='A'){
+      resultsA = summary;
+      turnScreen.classList.remove('hidden');
+      $('turnResultTitle').textContent = `หมดเวลาของ ${cfg.teamA}!`;
+      $('turnResultBody').innerHTML = `<p style="font-weight:800;color:var(--purple);font-size:1.4em;">คะแนน: ${score}</p>
+        <p>แตะสำเร็จ ${hits} ครั้ง · แตะพลาด ${misses} ครั้ง · เฉลี่ย ${avg} วิ/ครั้ง</p>
+        <p style="margin-top:10px;">ต่อไปเป็นตาของ <b>${cfg.teamB}</b></p>`;
+      currentTurn='B';
+    } else if(cfg.players==='team' && currentTurn==='B'){
+      resultsB = summary;
+      showFinalTeamResult();
+    } else {
+      showFinalSingleResult(summary);
+    }
+  }
+
+  $('nextTurnBtn').addEventListener('click', ()=>{ turnScreen.classList.add('hidden'); beginCountdown(); });
+
+  function showFinalSingleResult(s){
+    gameOverScreen.classList.remove('hidden');
+    $('finalStatsBody').innerHTML = `
+      <p>ผู้เล่น: <b>${s.name}</b></p>
+      <p>คะแนนรวม: <b style="color:#ff6fa8;font-size:1.4em;">${s.score}</b></p>
+      <p>จำนวนครั้งที่แตะสำเร็จ: ${s.hits} ครั้ง</p>
+      <p>เวลาเฉลี่ยต่อครั้ง: ${s.avg} วินาที</p>`;
+    gameOverScreen.dataset.pendingName = s.name;
+    gameOverScreen.dataset.pendingScore = s.score;
+  }
+  function showFinalTeamResult(){
+    const winner = resultsA.score===resultsB.score ? 'เสมอกัน!' :
+      (resultsA.score>resultsB.score ? `${resultsA.name} ชนะ! 🏆` : `${resultsB.name} ชนะ! 🏆`);
+    gameOverScreen.classList.remove('hidden');
+    $('finalStatsBody').innerHTML = `
+      <p style="font-size:1.3em;font-weight:900;color:var(--purple);">${winner}</p>
+      <p><b>${resultsA.name}</b>: ${resultsA.score} คะแนน (สำเร็จ ${resultsA.hits} ครั้ง, เฉลี่ย ${resultsA.avg} วิ)</p>
+      <p><b>${resultsB.name}</b>: ${resultsB.score} คะแนน (สำเร็จ ${resultsB.hits} ครั้ง, เฉลี่ย ${resultsB.avg} วิ)</p>`;
+    gameOverScreen.dataset.pendingTeam = '1';
+  }
+
+  $('saveScoreBtn').addEventListener('click', ()=>{
+    if(gameOverScreen.dataset.pendingTeam){
+      saveBoardEntry(resultsA.name, resultsA.score);
+      saveBoardEntry(resultsB.name, resultsB.score);
+      delete gameOverScreen.dataset.pendingTeam;
+    } else {
+      saveBoardEntry(gameOverScreen.dataset.pendingName, parseInt(gameOverScreen.dataset.pendingScore));
+    }
+    $('saveScoreBtn').textContent='✅ บันทึกแล้ว'; $('saveScoreBtn').disabled=true;
+  });
+
+  $('playAgainBtn').addEventListener('click', ()=>{
+    gameOverScreen.classList.add('hidden');
+    $('saveScoreBtn').disabled=false; $('saveScoreBtn').textContent='💾 บันทึกคะแนน';
+    resultsA=null; resultsB=null;
+    goStartScreen();
+  });
+
+})();
+</script>
+</body>
+</html>
